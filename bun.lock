@@ -1,16 +1,15 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "gift-cyclone",
-      "dependencies": {
-        "@fontsource-variable/noto-serif-lao": "^5.2.7",
-        "@fontsource/cookie": "^5.2.7",
-        "@lucide/svelte": "^0.560.0",
-      },
       "devDependencies": {
         "@eslint/compat": "^1.4.0",
         "@eslint/js": "^9.39.1",
+        "@fontsource-variable/nunito": "^5.3.0",
+        "@fontsource/cookie": "^5.2.7",
+        "@lucide/svelte": "^0.560.0",
         "@sveltejs/adapter-auto": "^7.0.0",
         "@sveltejs/adapter-cloudflare": "^7.2.4",
         "@sveltejs/kit": "^2.48.5",
@@ -127,7 +126,7 @@
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.4.1", "", { "dependencies": { "@eslint/core": "^0.17.0", "levn": "^0.4.1" } }, "sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA=="],
 
-    "@fontsource-variable/noto-serif-lao": ["@fontsource-variable/noto-serif-lao@5.2.7", "", {}, "sha512-NDIOrhuSIYhWMA3vtKQ+r/IxgF9xJ/njRbGxRQ7Gq7HXuzz/IRVLMSLmQvQlHylyJ+7r4N473fuNHAolUU5yuw=="],
+    "@fontsource-variable/nunito": ["@fontsource-variable/nunito@5.3.0", "", {}, "sha512-tw0ch7evIDSwoeUy+0XzocYHfbRWLeCRPJy22KgbrLjDLAbNw/fErBiil10Ssrs3Sjr55zaZrr36a975j8cBkQ=="],
 
     "@fontsource/cookie": ["@fontsource/cookie@5.2.7", "", {}, "sha512-jI772JjcXz5zjraPzM819udIFhxyeZf6UZL2UuodOsg6Yh9DMQoeGZ1fkHqMXivYpC0qi3qpiln++c87S4mRyA=="],
 

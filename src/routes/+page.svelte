@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { settings as settings_state } from './state.svelte';
+	import { settings as settings_state, type RolledPower } from './state.svelte';
 	import Cyclone from '$lib/components/Cyclone.svelte';
 	import Settings from '$lib/components/Settings.svelte';
 	import SettingsIcon from '@lucide/svelte/icons/settings-2';
@@ -8,20 +8,23 @@
 	let settings = $state(false);
 
 	let selectedPerson = $state('');
-	let selectedPower = $state('');
+	let selectedPower = $state<RolledPower | null>(null);
 
 	const close_cyclone = () => (spin = false);
 	const close_settings = () => (settings = false);
 
 	function spin_cyclone() {
-		if (settings) return;
+		if (settings || spin) return;
+		if (settings_state.participants.length === 0) return; // everyone's been drawn
+
+		// Draw the name first so the tier odds use the right position in the circle
 		selectedPerson = settings_state.participant;
-		selectedPower = settings_state.power;
+		selectedPower = settings_state.rollPower();
 		spin = true;
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
-		if (settings === true) return;
+		if (settings) return;
 		if (e.code === 'Space') {
 			e.preventDefault();
 			spin_cyclone();
@@ -29,10 +32,10 @@
 	}
 </script>
 
-<svelte:window on:keydown={onKeyDown} />
+<svelte:window onkeydown={onKeyDown} />
 
 {#if spin}
-	<Cyclone name={selectedPerson} power={selectedPower} close={close_cyclone} />
+	<Cyclone name={selectedPerson} power={selectedPower} lastPower={settings_state.lastPower} close={close_cyclone} />
 {/if}
 
 {#if settings}
@@ -50,14 +53,15 @@
 	<div class="flex gap-8 justify-center items-center">
 		<button
 			onclick={spin_cyclone}
-			class="p-2 flex justify-center items-center gap-2 border border-black/20 bg-white rounded-md shadow-lg"
+			class="brutal-btn px-2.5! flex justify-center items-center gap-2"
 		>
-			<kbd class="px-2 border border-gray-300 rounded-md bg-neutral-100">Space</kbd>
+			<kbd class="px-2 rounded-md bg-cream">Space</kbd>
 			<span>Spin the cyclone</span>
 		</button>
+
 		<button
 			onclick={() => (settings = true)}
-			class="p-2 flex justify-center items-center gap-2 border border-black/20 bg-white rounded-md shadow-lg"
+			class="brutal-btn px-2.5! flex justify-center items-center gap-2"
 		>
 			<SettingsIcon />
 			Settings
