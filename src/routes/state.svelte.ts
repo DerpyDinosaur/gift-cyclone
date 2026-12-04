@@ -1,18 +1,14 @@
 export type Rarity = 'Normal' | 'Rare' | 'Legendary';
-
 export const RARITIES: readonly Rarity[] = ['Normal', 'Rare', 'Legendary'];
 
-export type Power = {
-	name: string;
-	tiers: Partial<Record<Rarity, string>>;
-};
+export type Power = { name: string; tiers: Partial<Record<Rarity, string>> };
 
 export type RolledPower = {
 	name: string;
 	rarity: Rarity;
 	text: string;
 	label: string;
-	// For Mirror, last power used
+	// For Mirror: the real ability being copied (never another Mirror)
 	mirrors?: RolledPower | null;
 };
 
@@ -58,7 +54,8 @@ const DEFAULT_POWERS: Power[] = [
 		tiers: {
 			Normal: 'Swap with any unopened present',
 			Rare: 'Swap with any present, even if yours or theirs is opened',
-			Legendary: 'Open someone\'s present and yours, keep the one you want. Both can still be moved once'
+			Legendary:
+				"Open someone's present and yours, keep the one you want. Both can still be moved once"
 		}
 	},
 	{
@@ -89,20 +86,27 @@ function randomIndex(length: number) {
 	return Math.floor(Math.random() * length);
 }
 
+function shuffle<T>(arr: T[]): T[] {
+	for (let i = arr.length - 1; i > 0; i--) {
+		const j = randomIndex(i + 1);
+		[arr[i], arr[j]] = [arr[j], arr[i]];
+	}
+	return arr;
+}
+
 class Settings {
 	#participants = $state<string[]>([]);
 	#total = $state(0);
 	#powers = $state<Power[]>(structuredClone(DEFAULT_POWERS));
-  #lastPower = $state<RolledPower | null>(null);
+	#lastPower = $state<RolledPower | null>(null);
 
-	usePower(p: RolledPower) {
-		this.#lastPower = p.name === 'Mirror' ? (p.mirrors ?? null) : p;
-	}
+	// Shuffle bag per rarity: every power comes up once before any repeats
+	#bags: Record<Rarity, string[]> = { Normal: [], Rare: [], Legendary: [] };
+	#lastName = '';
 
 	select_random(arr: string[]) {
 		if (arr.length === 0) return '';
-		const selected = arr.splice(randomIndex(arr.length), 1)[0];
-		return selected;
+		return arr.splice(randomIndex(arr.length), 1)[0];
 	}
 
 	get participant() {
@@ -145,9 +149,15 @@ class Settings {
 		return odds;
 	}
 
+	#poolFor(rarity: Rarity): Power[] {
+		return this.#powers.filter(
+			(p) => p.tiers[rarity] && !(p.name === 'Mirror' && !this.#lastPower)
+		);
+	}
+
 	rollRarity(): Rarity {
 		const odds = this.odds;
-		const available = RARITIES.filter((r) => this.#powers.some((p) => p.tiers[r]));
+		const available = RARITIES.filter((r) => this.#poolFor(r).length > 0);
 		if (available.length === 0) return 'Normal';
 
 		const sum = available.reduce((acc, r) => acc + odds[r], 0);
@@ -159,21 +169,52 @@ class Settings {
 		return available[available.length - 1];
 	}
 
+	#draw(rarity: Rarity, pool: Power[]): Power {
+		const names = pool.map((p) => p.name);
+		let bag = this.#bags[rarity].filter((n) => names.includes(n));
+
+		if (bag.length === 0) {
+			bag = shuffle([...names]);
+			// Don't let a refill start with the power we just had
+			if (bag.length > 1 && bag[bag.length - 1] === this.#lastName) {
+				bag.unshift(bag.pop()!);
+			}
+		}
+
+		// Skip an immediate repeat if possible (e.g. same power across rarities)
+		let name = bag.pop()!;
+		if (name === this.#lastName && bag.length > 0) {
+			const next = bag.pop()!;
+			bag.unshift(name);
+			name = next;
+		}
+
+		this.#bags[rarity] = bag;
+		this.#lastName = name;
+		return pool.find((p) => p.name === name)!;
+	}
+
 	rollPower(): RolledPower | null {
 		const rarity = this.rollRarity();
-		const pool = this.#powers.filter((p) => p.tiers[rarity]);
+		const pool = this.#poolFor(rarity);
 		if (pool.length === 0) return null;
 
-		const power = pool[randomIndex(pool.length)];
+		const power = this.#draw(rarity, pool);
 		const text = power.tiers[rarity]!;
 		const rolled: RolledPower = {
 			name: power.name,
 			rarity,
 			text,
-			label: `${power.name}: ${text}`
-    };
-		rolled.mirrors = this.#lastPower
-		this.#lastPower = rolled;
+			label: `${power.name}: ${text}`,
+			mirrors: null
+		};
+
+		if (power.name === 'Mirror') {
+			// Copy the real last ability; Mirror itself never becomes "last"
+			rolled.mirrors = this.#lastPower;
+		} else {
+			this.#lastPower = rolled;
+		}
 		return rolled;
 	}
 
@@ -181,6 +222,7 @@ class Settings {
 		return this.#lastPower;
 	}
 
+	// Note: every read rolls again. Read it once and store the result.
 	get power(): string {
 		return this.rollPower()?.label ?? '';
 	}
@@ -198,6 +240,9 @@ class Settings {
 
 	resetPowers() {
 		this.#powers = structuredClone(DEFAULT_POWERS);
+		this.#bags = { Normal: [], Rare: [], Legendary: [] };
+		this.#lastName = '';
+		this.#lastPower = null;
 	}
 }
 
